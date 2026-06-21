@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Lidingö 30 — Build</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#0d1410; --bg2:#111b14; --surface:#17231c; --surface2:#1e2d24;
+  --line:#2a3a30; --line2:#374a3d;
+  --text:#eef3ee; --muted:#94a99a; --faint:#6f8576;
+  --accent:#ff6b35; --accent-d:#d8521f; --moss:#8cb24f; --amber:#e3b23c; --sky:#5fb0c4;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+body{padding-bottom:calc(72px + var(--safe-b));max-width:560px;margin:0 auto;min-height:100vh;}
+h1,h2,h3,.disp{font-family:Oswald,sans-serif;font-weight:600;letter-spacing:.01em;margin:0;}
+.num{font-family:Oswald,sans-serif;font-variant-numeric:tabular-nums;}
+.eyebrow{font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;
+  letter-spacing:.18em;font-size:11px;color:var(--faint);}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+.muted{color:var(--muted);} .faint{color:var(--faint);}
+.small{font-size:13px;} .tiny{font-size:11.5px;}
+
+/* ---- header ---- */
+.hero{padding:22px 18px 18px;background:
+  radial-gradient(120% 90% at 100% 0%, rgba(255,107,53,.16), transparent 55%),
+  linear-gradient(180deg,#10190f,#0d1410);border-bottom:1px solid var(--line);}
+.hero .race{font-size:12px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-family:Oswald;font-weight:600;}
+.hero h1{font-size:30px;line-height:1.02;margin:4px 0 2px;font-weight:700;text-transform:uppercase;}
+.countwrap{display:flex;align-items:baseline;gap:10px;margin-top:12px;}
+.countwrap .big{font-size:46px;line-height:.9;font-weight:700;color:var(--text);}
+.countwrap .lbl{font-size:12px;color:var(--muted);}
+.phasepill{display:inline-block;margin-top:10px;padding:4px 10px;border:1px solid var(--line2);
+  border-radius:100px;font-size:11px;font-family:Oswald;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);}
+.trail{display:flex;gap:3px;margin-top:14px;}
+.trail .tick{flex:1;height:5px;border-radius:3px;background:var(--line);}
+.trail .tick.done{background:var(--accent);}
+.trail .tick.cur{background:var(--amber);box-shadow:0 0 0 2px rgba(227,178,60,.18);}
+.trail .tick.taper{background:var(--moss);opacity:.6;}
+
+/* ---- layout ---- */
+.view{padding:16px 16px 8px;display:none;}
+.view.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px;}
+.card.flush{padding:0;overflow:hidden;}
+.sec-title{display:flex;align-items:center;gap:8px;margin:18px 2px 9px;}
+.sec-title h2{font-size:15px;text-transform:uppercase;letter-spacing:.1em;}
+.sec-title .ln{flex:1;height:1px;background:var(--line);}
+
+/* session rows */
+.session{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-bottom:1px solid var(--line);}
+.session:last-child{border-bottom:none;}
+.dot{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
+  font-family:Oswald;font-size:15px;font-weight:600;}
+.dot.run{background:rgba(255,107,53,.14);color:var(--accent);}
+.dot.gym{background:rgba(95,176,196,.14);color:var(--sky);}
+.dot.rest{background:var(--surface2);color:var(--faint);}
+.dot.race{background:var(--accent);color:#10190f;}
+.s-body{flex:1;min-width:0;}
+.s-body .t{font-weight:600;font-size:14.5px;}
+.s-body .d{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45;}
+.s-day{font-family:Oswald;font-size:11px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;}
+.check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line2);flex:none;display:grid;place-items:center;
+  transition:.15s;margin-top:3px;}
+.check.on{background:var(--moss);border-color:var(--moss);}
+.check svg{width:14px;height:14px;opacity:0;transition:.15s;}
+.check.on svg{opacity:1;}
+
+/* today big card */
+.todaycard{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line2);}
+.todaycard .label{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.tag{font-family:Oswald;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:3px 9px;border-radius:6px;}
+.tag.run{background:rgba(255,107,53,.16);color:var(--accent);}
+.tag.gym{background:rgba(95,176,196,.16);color:var(--sky);}
+.tag.rest{background:var(--surface);color:var(--muted);}
+.tag.race{background:var(--accent);color:#10190f;}
+.todaycard h3{font-size:21px;margin:2px 0 6px;}
+.todaycard .detail{font-size:14px;color:var(--muted);line-height:1.5;}
+.btn{display:block;width:100%;text-align:center;padding:13px;border-radius:11px;font-family:Oswald;
+  font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px;margin-top:13px;transition:.15s;}
+.btn.primary{background:var(--accent);color:#10190f;}
+.btn.primary.done{background:var(--moss);}
+.btn.ghost{background:var(--surface);border:1px solid var(--line2);color:var(--text);}
+
+/* week accordion */
+.wk{background:var(--surface);border:1px solid var(--line);border-radius:13px;margin-bottom:10px;overflow:hidden;}
+.wk-head{display:flex;align-items:center;gap:12px;padding:13px 14px;width:100%;text-align:left;}
+.wk-num{font-family:Oswald;font-size:22px;font-weight:700;color:var(--accent);width:30px;}
+.wk-meta{flex:1;}
+.wk-meta .a{font-weight:600;font-size:14px;}
+.wk-meta .b{font-size:11.5px;color:var(--faint);margin-top:1px;}
+.wk-long{font-family:Oswald;text-align:right;}
+.wk-long .v{font-size:18px;font-weight:600;}
+.wk-long .u{font-size:10px;color:var(--faint);letter-spacing:.1em;text-transform:uppercase;}
+.chev{transition:.2s;color:var(--faint);margin-left:6px;}
+.wk.open .chev{transform:rotate(90deg);}
+.wk-body{display:none;border-top:1px solid var(--line);}
+.wk.open .wk-body{display:block;}
+.cutbadge{display:inline-block;font-family:Oswald;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--amber);border:1px solid rgba(227,178,60,.35);border-radius:5px;padding:1px 5px;margin-left:7px;vertical-align:middle;}
+
+/* exercise table */
+.ex{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.ex:last-child{border-bottom:none;}
+.ex .n{font-weight:500;}.ex .s{font-family:Oswald;color:var(--accent);font-weight:600;letter-spacing:.03em;white-space:nowrap;padding-left:14px;}
+.note{background:var(--bg2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:11px 13px;font-size:13px;color:var(--muted);line-height:1.5;margin-top:10px;}
+
+/* macros */
+.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px;}
+.macro{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:11px 8px;text-align:center;}
+.macro .v{font-family:Oswald;font-size:22px;font-weight:700;}
+.macro .u{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-top:1px;}
+.macro.p .v{color:var(--accent);}.macro.c .v{color:var(--amber);}.macro.f .v{color:var(--sky);}.macro.k .v{color:var(--text);}
+.daytype{display:flex;gap:10px;}
+.daytype .dt{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:12px;}
+.daytype .dt .h{font-family:Oswald;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;}
+.daytype .dt.easy .h{color:var(--moss);}.daytype .dt.hard .h{color:var(--accent);}
+.daytype .dt .kc{font-family:Oswald;font-size:26px;font-weight:700;}
+.daytype .dt .mm{font-size:11px;color:var(--muted);margin-top:2px;}
+.meal{padding:12px 0;border-bottom:1px solid var(--line);}
+.meal:last-child{border-bottom:none;}
+.meal .mh{display:flex;justify-content:space-between;align-items:baseline;}
+.meal .mh .name{font-weight:600;font-size:14px;}
+.meal .mh .p{font-family:Oswald;color:var(--accent);font-size:13px;font-weight:600;}
+.meal .desc{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5;}
+.mg{margin-bottom:15px;}.mg:last-child{margin-bottom:0;}
+.mg-head{font-family:Oswald;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;}
+.opt{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;}
+.opt:last-child{border-bottom:none;}
+.opt .p{font-family:Oswald;color:var(--faint);font-weight:600;white-space:nowrap;font-size:11.5px;align-self:flex-start;padding-top:1px;}
+.sup{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start;}
+.sup:last-child{border-bottom:none;}
+.sup .nm{font-weight:600;font-size:14px;}
+.sup .ds{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px;}
+.sup .dose{font-family:Oswald;color:var(--accent);font-size:11.5px;font-weight:600;white-space:nowrap;text-align:right;padding-top:2px;}
+.waterbig{display:flex;align-items:baseline;gap:10px;}
+.waterbig .v{font-family:Oswald;font-size:36px;font-weight:700;color:var(--sky);}
+.tgt2{display:flex;gap:10px;margin-top:10px;}
+.tgt{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:13px;}
+.tgt.you{border-color:rgba(255,107,53,.32);}
+.tgt.her{border-color:rgba(95,176,196,.32);}
+.tgt .th{font-family:Oswald;font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+.tgt.you .th{color:var(--accent);}.tgt.her .th{color:var(--sky);}
+.tgt .tv{font-family:Oswald;font-size:25px;font-weight:700;line-height:1;}
+.tgt .tv small{font-size:11px;color:var(--faint);font-weight:400;}
+.tgt .tl{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.45;}
+.rcp{padding:11px 0;border-bottom:1px solid var(--line);}.rcp:last-child{border-bottom:none;}
+.rcp-name{font-weight:600;font-size:13.5px;margin-bottom:5px;}
+.rcp-r{display:flex;align-items:baseline;gap:9px;font-size:12.5px;padding:3px 0;line-height:1.4;}
+.rcp-r .who{font-family:Oswald;font-size:10px;letter-spacing:.07em;text-transform:uppercase;width:30px;flex:none;}
+.rcp-r.you .who{color:var(--accent);}.rcp-r.her .who{color:var(--sky);}
+.rcp-r .amt{flex:1;color:var(--muted);}
+.rcp-r .pp{font-family:Oswald;font-size:10.5px;font-weight:600;color:var(--faint);white-space:nowrap;}
+.supblock-h{font-family:Oswald;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 6px;}
+.supblock-h.you{color:var(--accent);}.supblock-h.her{color:var(--sky);}
+
+/* collapsible */
+.coll-head{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 15px;}
+.coll-head .ttl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;}
+.coll-body{display:none;padding:0 15px 15px;}
+.coll.open .coll-body{display:block;}
+.coll.open .coll-head .chev{transform:rotate(90deg);}
+.step{display:flex;gap:11px;padding:9px 0;font-size:13.5px;line-height:1.5;border-bottom:1px solid var(--line);}
+.step:last-child{border-bottom:none;}
+.step .k{font-family:Oswald;color:var(--accent);font-weight:600;flex:none;}
+
+/* progress */
+.stat-row{display:flex;gap:10px;margin-bottom:12px;}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;text-align:center;}
+.stat .v{font-family:Oswald;font-size:28px;font-weight:700;}
+.stat .l{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+.field{margin:9px 0;}
+.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;font-family:Oswald;}
+.field input,.field select{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;
+  color:var(--text);padding:11px;font-family:inherit;font-size:15px;}
+.row2{display:flex;gap:9px;}.row2>*{flex:1;}
+.logitem{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;}
+.logitem:last-child{border-bottom:none;}
+.spark{width:100%;height:70px;display:block;margin:6px 0 2px;}
+.empty{text-align:center;color:var(--faint);font-size:13px;padding:18px 8px;}
+
+/* nav */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;
+  display:flex;background:rgba(13,20,16,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding-bottom:var(--safe-b);z-index:40;}
+.nav button{flex:1;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--faint);}
+.nav button.on{color:var(--accent);}
+.nav button .lb{font-size:10px;font-family:Oswald;letter-spacing:.06em;text-transform:uppercase;}
+.nav svg{width:21px;height:21px;}
+.toast{position:fixed;bottom:calc(82px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--moss);color:#10190f;padding:10px 18px;border-radius:100px;font-family:Oswald;font-weight:600;
+  font-size:13px;letter-spacing:.04em;opacity:0;transition:.25s;z-index:60;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.gd-hint{font-size:10.5px;color:var(--accent);font-family:Oswald;letter-spacing:.04em;margin-top:3px;}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s;z-index:80;}
+.sheet-backdrop.show{opacity:1;pointer-events:auto;}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(102%);width:100%;max-width:560px;background:var(--bg2);border-top:1px solid var(--line2);border-radius:18px 18px 0 0;z-index:90;transition:transform .3s cubic-bezier(.2,.8,.2,1);max-height:88vh;overflow-y:auto;padding:8px 18px calc(26px + var(--safe-b));}
+.sheet.show{transform:translateX(-50%) translateY(0);}
+.sheet-handle{width:42px;height:4px;border-radius:3px;background:var(--line2);margin:8px auto 16px;}
+.gd-head{margin-bottom:6px;}
+.gd-head h3{font-size:21px;margin-top:8px;}
+.gd-row{padding:13px 0;border-bottom:1px solid var(--line);}
+.gd-row:last-of-type{border-bottom:none;}
+.gd-k{font-family:Oswald;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
+.gd-v{font-size:14px;line-height:1.55;color:var(--text);}
+.divlabel{font-family:Oswald;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:16px 2px 8px;}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="race">TCS Lidingöloppet 30 km · 26 Sep 2026</div>
+  <h1>The Build</h1>
+  <div class="countwrap">
+    <span class="big num" id="countNum">—</span>
+    <span class="lbl" id="countLbl">days to the start line</span>
+  </div>
+  <div class="phasepill" id="phasePill">—</div>
+  <div class="trail" id="trail"></div>
+</div>
+
+<div id="warnBar" style="display:none;background:rgba(227,178,60,.12);border-bottom:1px solid rgba(227,178,60,.32);color:var(--amber);padding:9px 16px;font-size:12px;line-height:1.45;"></div>
+
+<!-- TODAY -->
+<div class="view active" id="v-today">
+  <div id="todayHost"></div>
+  <div class="card">
+    <div class="label" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="eyebrow">Quick weigh-in</span>
+      <span class="tiny faint" id="lastW"></span>
+    </div>
+    <div class="row2">
+      <input class="num" id="wInput" type="number" inputmode="decimal" placeholder="kg" step="0.1"
+        style="background:var(--bg2);border:1px solid var(--line2);border-radius:10px;color:var(--text);padding:12px;font-size:16px;font-family:Oswald;">
+      <button class="btn primary" style="margin:0;" onclick="logWeight()">Save</button>
+    </div>
+  </div>
+  <div class="divlabel">This week at a glance</div>
+  <div class="card flush" id="weekGlance"></div>
+</div>
+
+<!-- PLAN -->
+<div class="view" id="v-plan">
+  <div class="coll card flush" id="watchColl">
+    <button class="coll-head" onclick="toggleColl('watchColl')">
+      <span class="ttl"><span class="dot run" style="width:30px;height:30px;">⌚</span>Get sessions on your Apple Watch</span>
+      <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="coll-body">
+      <div class="step"><span class="k">EASY / LONG</span><span>Start <b>Outdoor Run</b>, add a <b>Heart-Rate alert</b> set to Zone 2. It buzzes if you drift too fast — that's the whole skill of base building: stay easy.</span></div>
+      <div class="step"><span class="k">HILLS / TEMPO</span><span>Build a <b>Custom Workout</b> (iPhone Fitness app › workout builder, iOS 26+, or on the watch): warmup → repeating <b>Work / Recovery</b> intervals with HR or pace targets → cooldown. The watch buzzes you between reps.</span></div>
+      <div class="step"><span class="k">AFTER</span><span>Copy distance, time and avg HR from the watch into the <b>Run Log</b> (Progress tab) so the plan can adapt to your real numbers.</span></div>
+      <div class="note">Zones use your max HR. A quick estimate: HRmax ≈ 187. Zone 2 ≈ 122–140, Zone 3 ≈ 140–150, Zone 4 ≈ 150–165 bpm. Refine these once you've watched your HR on a few runs.</div>
+    </div>
+  </div>
+  <div class="divlabel">14-week plan · 4 phases</div>
+  <div id="weeksHost"></div>
+</div>
+
+<!-- STRENGTH -->
+<div class="view" id="v-gym">
+  <div class="note" style="margin-top:4px;">2–3 full-body sessions a week. In a calorie deficit, <b>heavy load is the muscle-keeping signal</b> — keep the big lifts heavy, leave 1–2 reps in the tank (RPE 8), and let easy days stay easy.</div>
+  <div id="gymHost"></div>
+  <div class="card">
+    <span class="eyebrow">Running rules for lifting</span>
+    <div class="step" style="margin-top:6px;"><span class="k">·</span><span>Never schedule heavy legs the day <i>before</i> a long or quality run.</span></div>
+    <div class="step"><span class="k">·</span><span>From Week 9 (long runs ≥ 21 km) drop to 2 lifts and ease leg volume — protect the run.</span></div>
+    <div class="step"><span class="k">·</span><span>If a session feels flat, cut a set rather than skip it. Consistency &gt; heroics.</span></div>
+  </div>
+</div>
+
+<!-- DIET -->
+<div class="view" id="v-fuel">
+  <div class="card" style="border-color:var(--line2);">
+    <span class="eyebrow">Diet · both of you</span>
+    <div class="small" style="margin-top:8px;line-height:1.55;">Same meals, two portions. Every recipe shows <b style="color:var(--accent)">your</b> amount and <b style="color:var(--sky)">her</b> amount, so you can cook once and each take your share. Your plan leans you out; hers is built to nourish through pregnancy — never a deficit.</div>
+  </div>
+
+  <div class="card">
+    <span class="eyebrow">Daily targets</span>
+    <div class="tgt2">
+      <div class="tgt you"><div class="th">You · lean-out</div><div class="tv">~2500<small> kcal</small></div><div class="tl">190 g protein · 70 g fat</div><div class="tl">cycle: 2300 rest / 2800 hard days</div></div>
+      <div class="tgt her"><div class="th">Her · week 22</div><div class="tv">~2400<small> kcal</small></div><div class="tl">90–100 g protein</div><div class="tl">eat to appetite, steady gain</div></div>
+    </div>
+    <div class="note">Protein is the shared rule — yours pins muscle while leaning out, hers supports the baby. Her midwife should confirm her targets.</div>
+  </div>
+
+  <div class="sec-title"><h2>Breakfast · home</h2><div class="ln"></div></div>
+  <div class="card"><div class="rcp"><div class="rcp-name">Protein yogurt / skyr bowl</div><div class="rcp-r you"><span class="who">You</span><span class="amt">250 g skyr + 60 g oats + berries + 1 scoop whey + nuts</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">200 g skyr + 40 g oats + berries + nuts</span><span class="pp">22 P</span></div></div><div class="rcp"><div class="rcp-name">Overnight oats</div><div class="rcp-r you"><span class="who">You</span><span class="amt">60 g oats + 250 ml milk + 1 scoop whey + berries + PB</span><span class="pp">45 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">50 g oats + 200 ml milk + ½ scoop whey + berries</span><span class="pp">25 P</span></div></div><div class="rcp"><div class="rcp-name">Big omelette</div><div class="rcp-r you"><span class="who">You</span><span class="amt">3 eggs + 3 whites + cheese + veg + 2 toast</span><span class="pp">45 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">3 eggs + cheese + veg + 1 toast (cooked through)</span><span class="pp">24 P</span></div></div><div class="rcp"><div class="rcp-name">Eggs &amp; salmon</div><div class="rcp-r you"><span class="who">You</span><span class="amt">3 scrambled eggs + 100 g smoked salmon + 2 rye</span><span class="pp">45 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">3 scrambled eggs + 60 g cooked salmon + 1 rye</span><span class="pp">24 P</span></div></div><div class="rcp"><div class="rcp-name">Protein pancakes</div><div class="rcp-r you"><span class="who">You</span><span class="amt">60 g oats + 1 scoop whey + 2 eggs + banana</span><span class="pp">45 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">40 g oats + ½ scoop whey + 2 eggs + banana</span><span class="pp">25 P</span></div></div><div class="rcp"><div class="rcp-name">Porridge</div><div class="rcp-r you"><span class="who">You</span><span class="amt">80 g oats + 300 ml milk + 1 scoop whey + berries + nuts</span><span class="pp">40 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">60 g oats + 250 ml milk + ½ scoop whey + berries</span><span class="pp">24 P</span></div></div></div>
+  <div class="sec-title"><h2>Lunchbox · work</h2><div class="ln"></div></div>
+  <div class="card"><div class="rcp"><div class="rcp-name">Chicken + rice</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g chicken + 200 g rice + veg + oil</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g chicken + 150 g rice + veg</span><span class="pp">32 P</span></div></div><div class="rcp"><div class="rcp-name">Salmon + quinoa</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g salmon + 200 g quinoa + veg</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g cooked salmon + 150 g quinoa + veg</span><span class="pp">28 P</span></div></div><div class="rcp"><div class="rcp-name">Chicken + bulgur</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g chicken + 200 g bulgur + feta + salad</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g chicken + 150 g bulgur + pasteurised feta + salad</span><span class="pp">32 P</span></div></div><div class="rcp"><div class="rcp-name">Tuna pasta</div><div class="rcp-r you"><span class="who">You</span><span class="amt">2 tins tuna + 200 g pasta + corn + veg</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">1 tin tuna + 180 g pasta + veg (max ~2/wk)</span><span class="pp">28 P</span></div></div><div class="rcp"><div class="rcp-name">Beef bowl — great iron</div><div class="rcp-r you"><span class="who">You</span><span class="amt">150 g lean beef + 200 g rice + beans + greens</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">100 g lean beef, well done + 150 g rice + beans + greens</span><span class="pp">32 P</span></div></div></div>
+  <div class="sec-title"><h2>Dinner · home</h2><div class="ln"></div></div>
+  <div class="card"><div class="rcp"><div class="rcp-name">Salmon + potatoes</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g salmon + potatoes + greens</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g cooked salmon + potatoes + greens</span><span class="pp">28 P</span></div></div><div class="rcp"><div class="rcp-name">Chicken stir-fry</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g chicken + noodles + veg + soy</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g chicken + noodles + veg</span><span class="pp">32 P</span></div></div><div class="rcp"><div class="rcp-name">White fish + quinoa</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g cod + 200 g quinoa + veg</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">130 g cod + 150 g quinoa + veg</span><span class="pp">28 P</span></div></div><div class="rcp"><div class="rcp-name">Turkey bolognese</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g turkey mince + pasta + tomato + salad</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g turkey mince + pasta + salad</span><span class="pp">30 P</span></div></div><div class="rcp"><div class="rcp-name">Salmon poke bowl</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g salmon (raw) + 200 g rice + edamame + avocado</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt"><span style="color:var(--amber)">Skip — raw fish. Have the cooked-salmon rice bowl instead</span></span></div></div><div class="rcp"><div class="rcp-name">Chicken + sweet potato</div><div class="rcp-r you"><span class="who">You</span><span class="amt">180 g chicken + sweet potato + broccoli</span><span class="pp">50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">110 g chicken + sweet potato + broccoli</span><span class="pp">32 P</span></div></div></div>
+  <div class="note" style="margin-bottom:12px;">Add a fistful of leafy greens — spinach, kale, broccoli or a side salad — to every lunch and dinner. Volume and fibre to keep you full in a deficit; folate and iron for her.</div>
+  <div class="sec-title"><h2>Snacks · portable</h2><div class="ln"></div></div>
+  <div class="card"><div class="rcp"><div class="rcp-name">Skyr or yogurt</div><div class="rcp-r you"><span class="who">You</span><span class="amt">200 g</span><span class="pp">20 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">150 g</span><span class="pp">15 P</span></div></div><div class="rcp"><div class="rcp-name">Cottage cheese + fruit</div><div class="rcp-r you"><span class="who">You</span><span class="amt">200 g</span><span class="pp">22 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">150 g</span><span class="pp">16 P</span></div></div><div class="rcp"><div class="rcp-name">Boiled eggs</div><div class="rcp-r you"><span class="who">You</span><span class="amt">3</span><span class="pp">18 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">2</span><span class="pp">12 P</span></div></div><div class="rcp"><div class="rcp-name">Protein shake</div><div class="rcp-r you"><span class="who">You</span><span class="amt">1–2 scoops</span><span class="pp">25–50 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">½–1 scoop</span><span class="pp">12–25 P</span></div></div><div class="rcp"><div class="rcp-name">Beef jerky / biltong</div><div class="rcp-r you"><span class="who">You</span><span class="amt">50 g</span><span class="pp">25 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">30 g</span><span class="pp">15 P</span></div></div><div class="rcp"><div class="rcp-name">Nuts + a piece of fruit</div><div class="rcp-r you"><span class="who">You</span><span class="amt">40 g nuts + fruit</span><span class="pp">8 P</span></div><div class="rcp-r her"><span class="who">Her</span><span class="amt">25 g nuts + fruit</span><span class="pp">5 P</span></div></div></div>
+
+  <div class="sec-title"><h2>Sunday + Wednesday prep</h2><div class="ln"></div></div>
+  <div class="card">
+    <div class="step"><span class="k">CARBS</span><span>Batch two: a big pot of rice + bulgur or quinoa. Portion into both your lunchboxes.</span></div>
+    <div class="step"><span class="k">PROTEIN</span><span>Roast a tray of chicken, bake a tray of salmon (cook hers fully). Boil eggs for snacks.</span></div>
+    <div class="step"><span class="k">GRAB</span><span>Pre-portion skyr, nuts and fruit so the work snacks are zero-effort for both of you.</span></div>
+  </div>
+
+  <div class="sec-title"><h2>Run fuelling · you</h2><div class="ln"></div></div>
+  <div class="card">
+    <div class="step"><span class="k">BEFORE</span><span>60–90 min before a long run: easy carbs — banana, toast or oats.</span></div>
+    <div class="step"><span class="k">DURING</span><span>Runs over 90 min (from Week 7): 30–60 g carbs/hour — gel, sports drink or dried fruit. Practise it, never debut on race day.</span></div>
+    <div class="step"><span class="k">AFTER</span><span>Protein + carbs within ~45 min: shake + banana.</span></div>
+    <div class="step"><span class="k">RACE WK</span><span>Ease to maintenance, carb-up the two days before.</span></div>
+  </div>
+
+  <div class="sec-title"><h2>Hydration</h2><div class="ln"></div></div>
+  <div class="card">
+    <div class="rcp-r you" style="border:none;padding:6px 0;"><span class="who">You</span><span class="amt">~3 L baseline, +0.5–0.75 L per hour of running (4–5 L on long-run days). Electrolytes on runs over 90 min.</span></div>
+    <div class="rcp-r her" style="border:none;padding:6px 0;"><span class="who">Her</span><span class="amt">2.5–3 L a day, a little more on workout days. Helps with the constipation that's common in pregnancy.</span></div>
+    <div class="note">Quick gauge for both: pale-straw urine = well hydrated.</div>
+  </div>
+
+  <div class="sec-title"><h2>Supplements</h2><div class="ln"></div></div>
+  <div class="card">
+    <div class="supblock-h you">Your stack</div>
+    <div class="sup"><div style="flex:1"><div class="nm">Creatine monohydrate</div><div class="ds">Best proven supplement for holding muscle in a deficit. Any time, every day. The ~1 kg it adds early is muscle water, not fat.</div></div><div class="dose">3–5 g/day</div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Magnesium (glycinate)</div><div class="ds">Sleep and recovery; heavy sweating depletes it. Take it in the evening.</div></div><div class="dose">200–400 mg</div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Vitamin D3</div><div class="ds">Worth it in Sweden, especially as daylight drops through your peak weeks.</div></div><div class="dose">1000–2000 IU</div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Electrolytes · Whey · Caffeine</div><div class="ds">Salts for long runs; whey to top up protein; optional caffeine for race day.</div></div><div class="dose">as needed</div></div>
+    <div class="supblock-h her" style="margin-top:14px;">Hers · clear with her midwife</div>
+    <div class="sup"><div style="flex:1"><div class="nm">Prenatal multivitamin</div><div class="ds">The anchor — folic acid, iron, iodine and more in one. Daily.</div></div><div class="dose">daily</div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Omega-3 / DHA</div><div class="ds">For the baby's brain, if she isn't eating two portions of cooked oily fish a week.</div></div><div class="dose">200–300 mg</div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Vitamin D</div><div class="ds">Often already inside the prenatal.</div></div><div class="dose">10 µg</div></div>
+    <div class="note"><b>Not for her:</b> creatine, caffeine and the fat-loss stack are not for pregnancy. Anything beyond a prenatal — including magnesium for cramps — should be cleared with her midwife first. General info, not medical advice.</div>
+  </div>
+
+  <div class="sec-title"><h2>Pregnancy food safety · her</h2><div class="ln"></div></div>
+  <div class="card">
+    <div class="step"><span class="k">RAW FISH</span><span>No sushi, poke or rare fish — cook all fish through (so the poke bowl is yours only).</span></div>
+    <div class="step"><span class="k">MERCURY</span><span>Avoid shark, swordfish, marlin and fresh tuna steak; canned tuna ~2 servings a week.</span></div>
+    <div class="step"><span class="k">DELI / CURED</span><span>Cold cuts and cold-smoked salmon only if heated until steaming.</span></div>
+    <div class="step"><span class="k">EGGS</span><span>Cook until set — no runny yolks.</span></div>
+    <div class="step"><span class="k">CHEESE</span><span>Pasteurised only; skip soft mould-ripened and blue cheeses unless cooked.</span></div>
+    <div class="step"><span class="k">LIVER</span><span>Limit liver and pâté (vitamin A).</span></div>
+    <div class="step"><span class="k">CAFFEINE</span><span>Under ~200 mg/day — one to two coffees.</span></div>
+    <div class="step"><span class="k">ALCOHOL</span><span>None.</span></div>
+  </div>
+
+  <div class="sec-title"><h2>Key nutrients for her</h2><div class="ln"></div></div>
+  <div class="card">
+    <div class="sup"><div style="flex:1"><div class="nm">Iron · ~27 mg</div><div class="ds">Red meat, beans, lentils, spinach. Pair with vitamin C to absorb; coffee/tea with meals blocks it.</div></div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Calcium · ~1000 mg</div><div class="ds">Dairy, yogurt, fortified milks, leafy greens.</div></div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">DHA · 200–300 mg</div><div class="ds">Two portions of cooked oily fish a week, or a supplement.</div></div></div>
+    <div class="sup"><div style="flex:1"><div class="nm">Folate &amp; choline</div><div class="ds">Greens, beans, citrus (folate); well-cooked eggs (choline).</div></div></div>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="view" id="v-prog">
+  <div class="stat-row">
+    <div class="stat"><div class="v num" id="stDone">0</div><div class="l">sessions done</div></div>
+    <div class="stat"><div class="v num" id="stWeek">—</div><div class="l">current week</div></div>
+    <div class="stat"><div class="v num" id="stLost">—</div><div class="l">kg vs start</div></div>
+  </div>
+
+  <div class="card">
+    <span class="eyebrow">Weight trend · goal ≈ 81 kg</span>
+    <svg class="spark" id="spark" viewBox="0 0 320 70" preserveAspectRatio="none"></svg>
+    <div id="wList"></div>
+  </div>
+
+  <div class="card">
+    <span class="eyebrow">Log a run</span>
+    <div class="row2"><div class="field"><label>Distance km</label><input id="rKm" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label>Time min</label><input id="rMin" type="number" inputmode="numeric"></div></div>
+    <div class="row2"><div class="field"><label>Avg HR</label><input id="rHr" type="number" inputmode="numeric"></div>
+      <div class="field"><label>Feel</label><select id="rRpe"><option value="">—</option><option>Easy</option><option>Steady</option><option>Hard</option><option>Brutal</option></select></div></div>
+    <button class="btn primary" onclick="logRun()">Save run</button>
+    <div id="rList" style="margin-top:6px;"></div>
+  </div>
+
+  <div class="card">
+    <span class="eyebrow">Your data</span>
+    <div class="small" id="cloudStatus" style="margin:9px 0 11px;line-height:1.5;">Checking save…</div>
+    <div class="row2">
+      <button class="btn ghost" style="margin:0;" onclick="showBackup()">Backup</button>
+      <button class="btn ghost" style="margin:0;" onclick="showRestore()">Restore</button>
+    </div>
+    <textarea id="backupBox" style="display:none;width:100%;margin-top:11px;min-height:84px;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;color:var(--text);padding:10px;font-family:monospace;font-size:11px;resize:vertical;"></textarea>
+    <button class="btn primary" id="restoreBtn" style="display:none;" onclick="doRestore()">Load pasted data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="sheet-backdrop" id="sheetBack" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"><div class="sheet-handle"></div><div id="sheetContent"></div></div>
+
+<nav class="nav" id="nav">
+  <button data-v="today" class="on" onclick="go('today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg><span class="lb">Today</span></button>
+  <button data-v="plan" onclick="go('plan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lb">Plan</span></button>
+  <button data-v="gym" onclick="go('gym')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg><span class="lb">Strength</span></button>
+  <button data-v="fuel" onclick="go('fuel')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8 6 6 9 6 13a6 6 0 0012 0c0-4-2-7-6-11z"/></svg><span class="lb">Diet</span></button>
+  <button data-v="prog" onclick="go('prog')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 16l3-4 3 3 4-6"/></svg><span class="lb">Progress</span></button>
+</nav>
+
+<script>
+/* ============ DATA ============ */
+const RACE = new Date('2026-09-26T09:00:00');
+const START_W = 86, GOAL_W = 81;
+
+const GYM = {
+  A:{name:'Session A · Heavy Full Body', tag:'Strength', ex:[
+    ['Back Squat','4 × 5'],['Bench Press','3 × 6'],['Romanian Deadlift','3 × 8'],
+    ['Weighted Pull-up / Pulldown','3 × 8'],['Hanging Leg Raise','3 × 12']],
+    note:'The anchor session. Squat and bench heavy at RPE 8. This is your strongest "keep my muscle" signal of the week.'},
+  B:{name:'Session B · Full Body (legs lighter)', tag:'Strength', ex:[
+    ['Trap-bar / Deadlift','3 × 4'],['Overhead Press','3 × 6'],['Bulgarian Split Squat','3 × 8 / leg'],
+    ['Seated Cable Row','3 × 10'],['Pallof Press + Calves','3 sets']],
+    note:'Pull-dominant and lighter on the quads so your legs stay fresh for the long run. In peak weeks, drop the split squat to bodyweight.'},
+  C:{name:'Session C · Light Upper (optional)', tag:'Optional', ex:[
+    ['Incline DB Press','3 × 10'],['Chin-up','3 × 8'],['Dumbbell Lateral Raise','3 × 12'],
+    ['Face Pull','3 × 15'],['Dumbbell Curl','3 × 12'],['Hammer Curl','3 × 12'],
+    ['Overhead Triceps Extension','3 × 12'],['Triceps Pushdown','3 × 12']],
+    note:'Only on base-phase weeks when you feel good. No legs, so it never costs you a run. Drop it the moment recovery feels tight.'}
+};
+
+// per week: n, s(start ISO), phase, cut(bool), easy(km), q{t,d}, long(km), lifts(2|3), race(bool)
+const WEEKS = [
+ {n:1, s:'2026-06-22', phase:'Base', cut:false, easy:6,  q:{t:'Hills · 6 × 60 s',d:'Hard uphill (Z4), jog down. Builds strength for the course.'}, long:12, lifts:3},
+ {n:2, s:'2026-06-29', phase:'Base', cut:false, easy:7,  q:{t:'Hills · 8 × 60 s',d:'Same hill, two more reps. Controlled effort up.'}, long:13, lifts:3},
+ {n:3, s:'2026-07-06', phase:'Base', cut:false, easy:8,  q:{t:'Tempo · 3 km',d:'Continuous, comfortably hard (Z3–4). Find your sustainable gear.'}, long:15, lifts:3},
+ {n:4, s:'2026-07-13', phase:'Base', cut:true,  easy:6,  q:{t:'Hills · 6 × 45 s easy',d:'Cutback week — absorb the work, stay sharp, don\'t dig deep.'}, long:11, lifts:3},
+ {n:5, s:'2026-07-20', phase:'Build', cut:false, easy:8, q:{t:'Hills · 10 × 60 s',d:'Volume of hill reps climbs. Strong, even efforts.'}, long:16, lifts:3},
+ {n:6, s:'2026-07-27', phase:'Build', cut:false, easy:8, q:{t:'Tempo · 2 × 10 min',d:'Two tempo blocks, 2 min jog between. Threshold work.'}, long:18, lifts:3},
+ {n:7, s:'2026-08-03', phase:'Build', cut:false, easy:9, q:{t:'Long hills · 4 × 3 min',d:'Sustained climbs — race-specific strength. Start practising mid-run fuel on the long run.'}, long:20, lifts:3},
+ {n:8, s:'2026-08-10', phase:'Build', cut:true,  easy:7, q:{t:'Tempo · 2 × 8 min',d:'Cutback — keep it honest but easy on the legs.'}, long:15, lifts:2},
+ {n:9, s:'2026-08-17', phase:'Peak', cut:false, easy:9, q:{t:'Hills · 5 × 3 min',d:'Big climbs at goal effort. Legs first — lifting drops to 2.'}, long:21, lifts:2},
+ {n:10,s:'2026-08-24', phase:'Peak', cut:false, easy:10,q:{t:'Tempo · 3 × 10 min',d:'Your biggest threshold session. Settle in and hold form.'}, long:23, lifts:2},
+ {n:11,s:'2026-08-31', phase:'Peak', cut:false, easy:9, q:{t:'Terrain hills · 6 × 3 min',d:'Mixed up-and-down on trail if you can. Rehearse the course.'}, long:25, lifts:2},
+ {n:12,s:'2026-09-07', phase:'Peak', cut:false, easy:9, q:{t:'Tempo · 2 × 12 min',d:'Last big quality block. The long run today is your dress rehearsal — full fuelling.'}, long:27, lifts:2},
+ {n:13,s:'2026-09-14', phase:'Taper', cut:false, easy:7,q:{t:'Sharpener · 3 × 5 min',d:'Short, crisp, at goal pace. Volume drops, legs come alive.'}, long:18, lifts:2},
+ {n:14,s:'2026-09-21', phase:'Taper', cut:false, easy:6,q:{t:'Shakeout · 4 km + strides',d:'Loose legs two days out. 4 easy + 4 × 20 s strides.'}, long:30, lifts:1, race:true},
+];
+
+const DOW=['sun','mon','tue','wed','thu','fri','sat'];
+const DOWL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function buildDays(w){
+  // returns 7 entries indexed by JS getDay() 0..6 (Sun..Sat)
+  const run=(t,title,detail)=>({type:'run',cat:t,title,detail});
+  const gym=(k)=>({type:'gym',title:GYM[k].name.split(' · ')[1],detail:'Tap Strength for the full session.',gk:k});
+  const rest=(d)=>({type:'rest',title:'Rest / mobility',detail:d||'Easy walk, stretch, foam-roll. Recovery is training.'});
+  let d={};
+  if(w.race){
+    d={1:gym('A'),2:run('easy','Easy 6 km','Loose and conversational. Stay off the legs otherwise.'),
+       3:rest('Feet up. Trust the work.'),4:run('quality',w.q.t,w.q.d),
+       5:rest('Race eve — legs up, carbs in, lay out your kit.'),
+       6:{type:'race',title:'RACE · Lidingöloppet 30 km',detail:'Start easy, save the hills for the back half, finish strong. You built this.'},
+       0:rest('Celebrate. Then the easy weeks mop up the last kilo.')};
+    return d;
+  }
+  d[1]= w.lifts>=3 ? gym('C') : rest('Recover from yesterday\'s long run.');
+  d[2]= gym('A');
+  d[3]= run('easy','Easy '+w.easy+' km','Zone 2, fully conversational. Flush the legs.');
+  d[4]= run('quality',w.q.t,w.q.d);
+  d[5]= gym('B');
+  d[6]= rest('Pre-long-run rest. Keep it light.');
+  d[0]= run('long','Long run · '+w.long+' km','Zone 2, steady and patient. This is the session that builds your race.');
+  return d;
+}
+
+/* ============ STATE ============ */
+let S={completed:{},weights:[],runs:[]};
+let cloudOk=true, cloudTried=false;
+const hasStore = (typeof window!=='undefined' && window.storage && window.storage.get);
+let mode = hasStore ? 'cloud' : 'memory';
+if(!hasStore){ try{const k='__t';localStorage.setItem(k,'1');localStorage.removeItem(k);mode='local';}catch(e){mode='memory';} }
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function load(){
+  if(window.__mem){S=window.__mem;}
+  if(mode==='cloud'){
+    for(let i=0;i<2;i++){ try{const r=await window.storage.get('coach:v1',false); if(r&&r.value)S=JSON.parse(r.value); return;}catch(e){await sleep(250);} }
+  } else if(mode==='local'){
+    try{const v=localStorage.getItem('coach:v1'); if(v)S=JSON.parse(v);}catch(e){}
+  }
+}
+async function save(){
+  window.__mem=S; cloudTried=true;
+  if(mode==='cloud'){
+    for(let i=0;i<3;i++){ try{await window.storage.set('coach:v1',JSON.stringify(S),false); cloudOk=true; renderCloudStatus(); return true;}catch(e){ if(i<2)await sleep(300); } }
+    cloudOk=false; renderCloudStatus(); return false;
+  } else if(mode==='local'){
+    try{localStorage.setItem('coach:v1',JSON.stringify(S)); cloudOk=true; renderCloudStatus(); return true;}catch(e){cloudOk=false;renderCloudStatus();return false;}
+  }
+  cloudOk=false; renderCloudStatus(); return false;
+}
+function flush(){ try{ if(mode==='cloud')window.storage.set('coach:v1',JSON.stringify(S),false); else if(mode==='local')localStorage.setItem('coach:v1',JSON.stringify(S)); }catch(e){} }
+
+/* ============ HELPERS ============ */
+const $=(id)=>document.getElementById(id);
+function daysBetween(a,b){return Math.round((b-a)/86400000);}
+function curWeekIndex(){
+  const today=new Date();today.setHours(0,0,0,0);
+  for(let i=WEEKS.length-1;i>=0;i--){const ws=new Date(WEEKS[i].s);ws.setHours(0,0,0,0);if(today>=ws)return i;}
+  return -1; // before plan starts
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+
+/* ============ RENDER: HEADER ============ */
+function renderHeader(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const dd=daysBetween(today,new Date('2026-09-26'));
+  $('countNum').textContent = dd>0?dd:(dd===0?'0':'—');
+  $('countLbl').textContent = dd>0?'days to the start line':(dd===0?'race day — go':'race complete');
+  const ci=curWeekIndex();
+  const w = ci<0?WEEKS[0]:WEEKS[ci];
+  $('phasePill').textContent = ci<0 ? 'Starts Mon 22 Jun' : (w.phase+' · Week '+w.n+(w.cut?' · cutback':''));
+  const trail=$('trail');trail.innerHTML='';
+  WEEKS.forEach((wk,i)=>{const t=document.createElement('div');t.className='tick';
+    if(ci>=0&&i<ci)t.className+= wk.phase==='Taper'?' taper':' done';
+    if(i===ci)t.className+=' cur';
+    if(ci>=0&&i>ci&&wk.phase==='Taper')t.style.opacity='.4';
+    trail.appendChild(t);});
+}
+
+/* ============ RENDER: TODAY ============ */
+function sessionId(wn,dow){return 'w'+wn+'-'+dow;}
+function renderToday(){
+  const ci=curWeekIndex();
+  const w = ci<0?WEEKS[0]:WEEKS[ci];
+  const days=buildDays(w);
+  const jsDay=(new Date()).getDay();
+  const sess = ci<0 ? buildDays(WEEKS[0])[1] : days[jsDay];
+  const dow = DOW[jsDay];
+  const id=sessionId(w.n,dow);
+  const done=!!S.completed[id];
+  const host=$('todayHost');
+  const tagClass = sess.type==='race'?'race':sess.type;
+  const tagText = ci<0?'Plan starts Monday':(sess.type==='gym'?GYM[sess.gk].tag:(sess.type==='run'?sess.cat+' run':sess.type));
+  host.innerHTML=`
+    <div class="card todaycard">
+      <div class="label">
+        <span class="tag ${tagClass}">${tagText}</span>
+        <span class="s-day">${ci<0?'Preview':'Today · '+DOWL[jsDay]}</span>
+      </div>
+      <h3>${sess.title}</h3>
+      <div class="detail">${sess.detail}</div>
+      ${(sess.type==='run'||sess.type==='race')?`<div class="btn ghost" onclick="openRun('${sess.cat||'race'}','${sess.title}')">View full session ›</div>`:''}
+      ${ci<0?`<div class="btn ghost" onclick="go('plan')">See the full plan</div>`:
+        (sess.type==='rest'?`<div class="btn ghost" onclick="markToday('${id}')">${done?'✓ Logged':'Mark rested'}</div>`:
+        `<div class="btn primary ${done?'done':''}" onclick="markToday('${id}')">${done?'✓ Done — nice work':'Mark complete'}</div>`)}
+    </div>`;
+  renderWeekGlance(w);
+}
+async function markToday(id){S.completed[id]=!S.completed[id];renderToday();renderProgress();const on=S.completed[id];const ok=await save();toast(!on?'Unmarked':(ok?'Done — saved \u2713':'Done — cloud save is down'));}
+
+function renderWeekGlance(w){
+  const days=buildDays(w);const host=$('weekGlance');host.innerHTML='';
+  [1,2,3,4,5,6,0].forEach(j=>{
+    const s=days[j];const id=sessionId(w.n,DOW[j]);const done=!!S.completed[id];
+    const dotc=s.type==='race'?'race':s.type;
+    const isRun=(s.type==='run'||s.type==='race');const cat=s.cat||(s.type==='race'?'race':'');
+    const el=document.createElement('div');el.className='session';
+    el.innerHTML=`<div class="dot ${dotc}">${s.type==='gym'?'◆':s.type==='race'?'★':s.type==='rest'?'·':'▸'}</div>
+      <div class="s-body${isRun?' runrow':''}"${isRun?` data-cat="${cat}" data-title="${s.title}" style="cursor:pointer"`:''}><div class="s-day">${DOWL[j]}</div><div class="t">${s.title}</div>${isRun?'<div class="gd-hint">tap for full session ›</div>':''}</div>
+      <button class="check ${done?'on':''}" onclick="toggle('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="#10190f" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></button>`;
+    host.appendChild(el);
+  });
+}
+async function toggle(id){S.completed[id]=!S.completed[id];renderWeekGlance(curWeekIndex()<0?WEEKS[0]:WEEKS[curWeekIndex()]);renderToday();renderProgress();const ok=await save();toast(ok?'Saved \u2713':'Saved on device — cloud is down');}
+
+/* ============ RENDER: PLAN ============ */
+function renderWeeks(){
+  const host=$('weeksHost');host.innerHTML='';const ci=curWeekIndex();
+  WEEKS.forEach((w,i)=>{
+    const days=buildDays(w);
+    const wk=document.createElement('div');wk.className='wk'+(i===ci?' open':'');
+    const sd=new Date(w.s);const ed=new Date(sd);ed.setDate(ed.getDate()+6);
+    const fmt=(d)=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    let body='';
+    [1,2,3,4,5,6,0].forEach(j=>{
+      const s=days[j];const id=sessionId(w.n,DOW[j]);const done=!!S.completed[id];
+      const dotc=s.type==='race'?'race':s.type;
+      const isRun=(s.type==='run'||s.type==='race');const cat=s.cat||(s.type==='race'?'race':'');
+      body+=`<div class="session"><div class="dot ${dotc}">${s.type==='gym'?'◆':s.type==='race'?'★':s.type==='rest'?'·':'▸'}</div>
+        <div class="s-body${isRun?' runrow':''}"${isRun?` data-cat="${cat}" data-title="${s.title}" style="cursor:pointer"`:''}><div class="s-day">${DOWL[j]}</div><div class="t">${s.title}</div><div class="d">${s.detail}</div>${isRun?'<div class="gd-hint">tap for full session ›</div>':''}</div>
+        <button class="check ${done?'on':''}" onclick="toggle2('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="#10190f" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></button></div>`;
+    });
+    wk.innerHTML=`<button class="wk-head" onclick="this.parentNode.classList.toggle('open')">
+        <span class="wk-num">${w.n}</span>
+        <span class="wk-meta"><span class="a">${w.phase}${w.cut?'<span class="cutbadge">cutback</span>':''}${w.race?'<span class="cutbadge" style="color:var(--accent);border-color:var(--accent)">race</span>':''}</span>
+          <span class="b">${fmt(sd)} – ${fmt(ed)} · ${w.lifts} lifts</span></span>
+        <span class="wk-long"><span class="v num">${w.long}</span><span class="u">km long</span></span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="wk-body">${body}</div>`;
+    host.appendChild(wk);
+  });
+}
+async function toggle2(id){S.completed[id]=!S.completed[id];renderWeeks();renderToday();renderProgress();const ok=await save();toast(ok?'Saved \u2713':'Saved on device — cloud is down');}
+
+/* ============ RENDER: GYM ============ */
+function renderGym(){
+  const host=$('gymHost');host.innerHTML='';
+  ['A','B','C'].forEach(k=>{
+    const g=GYM[k];const c=document.createElement('div');c.className='card';
+    let rows=g.ex.map(e=>`<div class="ex"><span class="n">${e[0]}</span><span class="s">${e[1]}</span></div>`).join('');
+    c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 style="font-size:16px;">${g.name.split(' · ')[1]}</h3>
+        <span class="tag ${k==='C'?'rest':'gym'}" style="font-size:10px;">${g.tag}</span></div>
+      <div class="s-day" style="margin-bottom:8px;">${g.name.split(' · ')[0]}</div>
+      ${rows}<div class="note">${g.note}</div>`;
+    host.appendChild(c);
+  });
+}
+
+/* ============ RENDER: PROGRESS ============ */
+function renderProgress(){
+  const done=Object.values(S.completed).filter(Boolean).length;
+  $('stDone').textContent=done;
+  const ci=curWeekIndex();$('stWeek').textContent=ci<0?'0':WEEKS[ci].n;
+  const lw=S.weights.length?S.weights[S.weights.length-1].kg:null;
+  $('stLost').textContent = lw? (START_W-lw).toFixed(1) : '—';
+  // weight list + spark
+  const wl=$('wList');
+  if(!S.weights.length){wl.innerHTML='<div class="empty">No weigh-ins yet. Add one on the Today tab.</div>';drawSpark([]);}
+  else{
+    wl.innerHTML=S.weights.slice(-6).reverse().map(w=>`<div class="logitem"><span class="muted">${w.date}</span><span class="num" style="font-weight:600;">${w.kg} kg</span></div>`).join('');
+    drawSpark(S.weights.map(w=>w.kg));
+  }
+  // run list
+  const rl=$('rList');
+  if(!S.runs.length){rl.innerHTML='<div class="empty">No runs logged yet.</div>';}
+  else{rl.innerHTML=S.runs.slice(-6).reverse().map(r=>`<div class="logitem"><span class="muted">${r.date} · ${r.feel||'—'}</span><span class="num">${r.km} km${r.hr?' · '+r.hr+' bpm':''}</span></div>`).join('');}
+  $('lastW').textContent = lw?('last: '+lw+' kg'):'start 86 kg → goal 81 kg';
+  renderCloudStatus();
+}
+function drawSpark(arr){
+  const svg=$('spark');svg.innerHTML='';
+  const goalY=v=>{const min=Math.min(GOAL_W-0.5,...(arr.length?arr:[GOAL_W])),max=Math.max(START_W+0.5,...(arr.length?arr:[START_W]));
+    return 62-((v-min)/((max-min)||1))*54+4;};
+  // goal line
+  const gy=goalY(GOAL_W);
+  svg.innerHTML+=`<line x1="0" y1="${gy}" x2="320" y2="${gy}" stroke="var(--moss)" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>`;
+  if(arr.length<1)return;
+  const step=arr.length>1?320/(arr.length-1):0;
+  let pts=arr.map((v,i)=>[arr.length>1?i*step:160,goalY(v)]);
+  let path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  svg.innerHTML+=`<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  pts.forEach(p=>svg.innerHTML+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--accent)"/>`);
+}
+
+/* ============ ACTIONS ============ */
+async function logWeight(){
+  const v=parseFloat($('wInput').value);if(!v||v<40||v>200){toast('Enter a valid weight');return;}
+  const date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  S.weights.push({date,kg:Math.round(v*10)/10});$('wInput').value='';
+  renderProgress();const ok=await save();toast(ok?'Weigh-in saved \u2713':'Saved on device — cloud is down');
+}
+async function logRun(){
+  const km=parseFloat($('rKm').value);if(!km){toast('Add a distance');return;}
+  const date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  S.runs.push({date,km:Math.round(km*10)/10,min:$('rMin').value||'',hr:$('rHr').value||'',feel:$('rRpe').value||''});
+  ['rKm','rMin','rHr'].forEach(i=>$(i).value='');$('rRpe').value='';
+  renderProgress();const ok=await save();toast(ok?'Run logged \u2713':'Saved on device — cloud is down');
+}
+function toggleColl(id){$(id).classList.toggle('open');}
+
+function renderCloudStatus(){
+  const down = cloudTried && !cloudOk && mode!=='local';
+  const wb=$('warnBar');
+  if(wb){ if(down){wb.style.display='block';wb.innerHTML='\u26A0 Saving isn\u2019t available here (this happens in the Claude mobile app), so check-offs may not survive a reload. <b style="text-decoration:underline;cursor:pointer" onclick="go(\'prog\');setTimeout(showBackup,250)">Back up your data</b>.';} else {wb.style.display='none';} }
+  const el=$('cloudStatus'); if(!el)return;
+  if(!cloudTried){el.innerHTML='<span class="muted">Setting up save…</span>';return;}
+  if(mode==='local'&&cloudOk){el.innerHTML='<span style="color:var(--moss)">\u2713 Saved on this device — works offline.</span>';}
+  else if(mode==='cloud'&&cloudOk){el.innerHTML='<span style="color:var(--moss)">\u2713 Saved to your account.</span>';}
+  else{el.innerHTML='<span style="color:var(--amber)">\u26A0 Saving isn\u2019t available in this view. Your logs are kept for the session — tap <b>Backup</b> to keep a copy. To save on your phone, open this file in Safari (see chat).</span>';}
+}
+function showBackup(){
+  const box=$('backupBox'),btn=$('restoreBtn');btn.style.display='none';
+  box.setAttribute('readonly','');box.value=JSON.stringify(S);box.style.display='block';
+  box.focus();box.select();
+  try{document.execCommand('copy');toast('Copied — paste it somewhere safe');}catch(e){toast('Select all, then copy');}
+}
+function showRestore(){
+  const box=$('backupBox'),btn=$('restoreBtn');
+  box.removeAttribute('readonly');box.value='';box.placeholder='Paste your backup text here…';
+  box.style.display='block';btn.style.display='block';box.focus();
+}
+function doRestore(){
+  try{const d=JSON.parse($('backupBox').value.trim());if(!d||typeof d!=='object')throw 0;
+    S={completed:d.completed||{},weights:d.weights||[],runs:d.runs||[]};save();
+    $('backupBox').style.display='none';$('restoreBtn').style.display='none';
+    renderToday();renderWeeks();renderProgress();toast('Data restored \u2713');
+  }catch(e){toast('That doesn\u2019t look like valid backup text');}
+}
+
+/* ============ RUN GUIDE ============ */
+function runGuide(s){
+  const cat=s.cat, T=s.title||'';
+  if(cat==='easy') return {
+    purpose:'Build your aerobic engine and recover while still moving. Most of your fitness is built at this easy effort — it\u2019s the backbone of the whole plan.',
+    warmup:'No formal warmup — just start slow and let the first kilometre ease you in.',
+    main:T.replace('Easy ','')+' at an easy, fully conversational pace. If you use a heart-rate alert, sit in Zone 2 (~122\u2013140 bpm). The test: you can speak in full sentences the whole way.',
+    cooldown:'Walk a couple of minutes, then a light stretch.',
+    effort:'3\u20134 / 10 \u2014 genuinely comfortable.',
+    tips:'If in doubt, go slower. Holding back here is what lets your hard days actually be hard.'
+  };
+  if(cat==='long') return {
+    purpose:'The most important session of your week \u2014 it builds the endurance to carry you through 30 km. Patience beats pace every time.',
+    warmup:'First 1\u20132 km very easy to settle in.',
+    main:'Run the full distance at an easy, steady Zone 2 effort \u2014 conversational throughout. On hills, ease the effort rather than charging; let the climbs come to you. On runs over 90 min, take 30\u201360 g of carbs per hour and sip water with electrolytes.',
+    cooldown:'Walk 5 minutes, then refuel within ~45 min \u2014 protein + carbs (a shake and a banana is perfect).',
+    effort:'4\u20135 / 10 \u2014 never breathless.',
+    tips:'If the last third gets tough, slow down but finish the distance. Use these to rehearse your race breakfast, kit and fuelling.'
+  };
+  if(/Hill/i.test(T)) return {
+    purpose:'Builds the specific leg strength and power for Lidingöloppet\u2019s ~520 m of climbing \u2014 strength you can\u2019t get on flat ground.',
+    warmup:'10\u201315 min easy jog, then 3\u20134 short strides. Find a hill with a steady, runnable gradient.',
+    main:T+'. Run the efforts UP the hill \u2014 strong but controlled (Zone 4), short quick steps, drive the arms. Recover by jogging or walking back DOWN, taking full recovery before the next rep.',
+    cooldown:'10 min easy jog on the flat.',
+    effort:'7\u20138 / 10 on the climbs; the downhills are pure recovery.',
+    tips:'Chase good form and rhythm, not raw speed. When your form falls apart, the session is done.'
+  };
+  if(/Tempo/i.test(T)) return {
+    purpose:'Lifts the pace you can hold for a long time (your lactate threshold) \u2014 it teaches your body to handle \u201ccomfortably hard\u201d.',
+    warmup:'10\u201315 min easy jog + a few strides.',
+    main:T+'. Hold a comfortably-hard effort (Zone 3\u20134) through each block \u2014 the pace where you could only get a few words out at a time. Jog easily for 2 min between blocks.',
+    cooldown:'10 min easy jog.',
+    effort:'6\u20137 / 10 \u2014 controlled, sustainable discomfort.',
+    tips:'Start each block a touch conservative and run even efforts. Hard but repeatable, never a sprint.'
+  };
+  if(/Sharpener/i.test(T)) return {
+    purpose:'Taper-week sharpening \u2014 keeps your legs quick and your turnover lively without adding fatigue.',
+    warmup:'10 min easy jog + a few strides.',
+    main:T+'. Run each block at goal race effort \u2014 crisp and smooth, not all-out. Jog 2\u20133 min easy between.',
+    cooldown:'10 min easy jog.',
+    effort:'6 / 10 \u2014 brisk but comfortable.',
+    tips:'You should finish feeling you could do more. In taper, that\u2019s exactly right.'
+  };
+  if(/Shakeout/i.test(T)) return {
+    purpose:'Race-week leg-loosener, two days out. Clears the stiffness of resting without costing any energy.',
+    warmup:'None needed \u2014 keep the whole thing relaxed.',
+    main:'4 km very easy, then 4 \u00d7 20-second strides \u2014 smooth, relaxed accelerations to about 80%, walking back to full recovery between. These are not sprints.',
+    cooldown:'Walk a few minutes, stretch lightly.',
+    effort:'Easy, with brief lively strides.',
+    tips:'Get off your feet the rest of the day. The work is done \u2014 now you bank rest.'
+  };
+  if(cat==='race') return {
+    purpose:'Race day. Everything you built points here. Run your own race, not the crowd\u2019s.',
+    warmup:'Easy jog 5\u201310 min if the start allows, otherwise a brisk walk. Don\u2019t waste energy.',
+    main:'Start easy and controlled \u2014 deliberately slower than feels natural for the first few km, because the crowd will pull you out too fast. Settle into your long-run effort, and save something for the hilly back half. Fuel every 30\u201340 min and drink to thirst with electrolytes.',
+    cooldown:'Keep walking past the line, refuel, celebrate.',
+    effort:'Build from 5/10 to a strong finish.',
+    tips:'When it bites late, shorten your stride and keep the cadence up the climbs. You\u2019re ready for this.'
+  };
+  return {purpose:s.detail||'',main:T};
+}
+function openRun(cat,title){
+  const g=runGuide({cat,title});
+  const rows=[['Purpose',g.purpose],['Warm-up',g.warmup],['Main set',g.main],['Cool-down',g.cooldown],['Effort',g.effort],['Tips',g.tips]].filter(r=>r[1]);
+  const tag = cat==='race'?'Race day':(cat+' run');
+  let html=`<div class="gd-head"><span class="tag ${cat==='race'?'race':'run'}">${tag}</span><h3>${title}</h3></div>`;
+  html+=rows.map(r=>`<div class="gd-row"><div class="gd-k">${r[0]}</div><div class="gd-v">${r[1]}</div></div>`).join('');
+  html+=`<button class="btn ghost" onclick="closeSheet()" style="margin-top:16px;">Close</button>`;
+  $('sheetContent').innerHTML=html; $('sheet').classList.add('show'); $('sheetBack').classList.add('show');
+}
+function closeSheet(){$('sheet').classList.remove('show');$('sheetBack').classList.remove('show');}
+document.addEventListener('click',function(e){const r=e.target.closest('.runrow');if(r)openRun(r.dataset.cat,r.dataset.title);});
+
+/* ============ NAV ============ */
+const VIEWS={today:'v-today',plan:'v-plan',gym:'v-gym',fuel:'v-fuel',prog:'v-prog'};
+function go(v){
+  Object.values(VIEWS).forEach(id=>$(id).classList.remove('active'));
+  $(VIEWS[v]).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ============ BOOT ============ */
+window.addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();});
+(async function(){
+  await load();
+  renderHeader();renderToday();renderWeeks();renderGym();renderProgress();
+  // confirm the cloud round-trips by writing once on boot
+  if(hasStore){const ok=await save();cloudTried=true;cloudOk=ok;renderCloudStatus();}
+})();
+</script>
+</body>
+</html>
